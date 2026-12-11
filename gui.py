@@ -5,7 +5,7 @@ Digispark Flasher GUI — local web app, Python stdlib only.
 Edit a payload .ino, Compile it, then Flash: it arms micronucleus and you
 plug the board in to auto-flash. Live log streams into the page.
 
-Run:   python3 ~/digispark/gui.py     (opens http://127.0.0.1:8765)
+Run:   python3 gui.py     (then open http://127.0.0.1:8765)
 Serves on localhost only; shells out to arduino-cli + micronucleus.
 """
 import json
@@ -21,7 +21,7 @@ from urllib.parse import urlparse, parse_qs
 HOST = "127.0.0.1"
 PORT = 8765
 FQBN = "digistump:avr:digispark-tiny"
-ROOT = os.path.expanduser("~/digispark")
+ROOT = os.path.dirname(os.path.abspath(__file__))  # repo folder; payloads live in ./payloads
 PAYLOADS = os.path.join(ROOT, "payloads")
 os.makedirs(PAYLOADS, exist_ok=True)
 
@@ -363,6 +363,7 @@ def main():
     print(f"Digispark Flasher GUI → http://{HOST}:{PORT}")
     print(f"  arduino-cli : {ARDUINO_CLI or 'NOT FOUND'}")
     print(f"  micronucleus: {MICRONUCLEUS or 'NOT FOUND'}")
+    print(f"  payloads    : {PAYLOADS}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
