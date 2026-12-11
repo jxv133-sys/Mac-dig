@@ -25,12 +25,13 @@ micronucleus --help   # sanity check
 
 (`make install` copies to `/usr/local/bin`, which isn't on PATH by default on Apple Silicon — hence the `cp` to Homebrew's bin.)
 
-One-time Arduino setup for the Digispark board package:
+One-time Arduino setup for the Digispark board package. Use ArminJo's maintained fork of the Digistump core: the original Digistump index pulls avr-gcc 4.8.1, a 32-bit macOS binary that fails on modern macOS with `bad CPU type in executable`. The fork uses avr-gcc 7.3.0, an Intel binary that runs under Rosetta 2.
 
 ```bash
+softwareupdate --install-rosetta --agree-to-license
 arduino-cli config init
 arduino-cli config add board_manager.additional_urls \
-  https://raw.githubusercontent.com/digistump/arduino-boards-index/master/package_digistump_index.json
+  https://raw.githubusercontent.com/ArminJo/DigistumpArduino/master/package_digistump_index.json
 arduino-cli core update-index
 arduino-cli core install digistump:avr
 ```
@@ -91,4 +92,13 @@ void loop() {}
 - `micronucleus not on PATH` — build it from source (see Requirements); `brew install micronucleus` fails with *No available formula*.
 - Flash times out — replug within the window; on Apple Silicon use the USB-C→USB-A adapter.
 - `Device not configured` lines during flashing are macOS reconnect noise; ignored by the GUI.
+- `bad CPU type in executable` (avr-g++ 4.8.1) — the original Digistump core is installed. Switch to the fork:
+  ```bash
+  arduino-cli core uninstall digistump:avr
+  arduino-cli config remove board_manager.additional_urls https://raw.githubusercontent.com/digistump/arduino-boards-index/master/package_digistump_index.json
+  arduino-cli config add board_manager.additional_urls https://raw.githubusercontent.com/ArminJo/DigistumpArduino/master/package_digistump_index.json
+  arduino-cli core update-index
+  arduino-cli core install digistump:avr
+  ```
+  If it then fails with a different `bad CPU type`, install Rosetta 2: `softwareupdate --install-rosetta --agree-to-license`.
 - Compile fails — the CLI prints the last lines of the compiler log; the GUI streams errors into its log pane.
