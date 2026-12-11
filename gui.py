@@ -190,8 +190,13 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/save":
             b = self._body()
             p = self._safe(b.get("name"))
-            with open(p, "w") as f:
-                f.write(b.get("code", ""))
+            if b.get("new") and os.path.exists(p):
+                self._send(409, {"error": f"{os.path.basename(p)} already exists"}); return
+            try:
+                with open(p, "w") as f:
+                    f.write(b.get("code", ""))
+            except OSError as e:
+                self._send(500, {"error": f"could not save {os.path.basename(p)}: {e.strerror}"}); return
             self._send(200, {"saved": os.path.basename(p), "files": list_payloads()})
             return
         if u.path in ("/compile", "/flash"):
@@ -295,23 +300,35 @@ let since=0, poll=null;
 async function j(url,opts){const r=await fetch(url,opts);return r.json();}
 function body(){return JSON.stringify({name:$('#file').value||$('#newname').value||'untitled',code:$('#code').value});}
 
-async function refreshFiles(sel){
+async function refreshFiles(sel,keepEditor){
   const d=await j('/payloads');
   const f=$('#file'); f.innerHTML='';
   d.files.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;f.appendChild(o);});
   if(sel) f.value=sel;
-  if(f.value) load();
+  if(f.value && !keepEditor) load();
 }
 async function load(){
   const n=$('#file').value; if(!n)return;
   const d=await j('/load?name='+encodeURIComponent(n));
   if(d.code!=null) $('#code').value=d.code;
 }
-async function save(){
-  const nm=$('#file').value||$('#newname').value;
-  const d=await j('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:body()});
+function note(msg,cls){
+  const span=document.createElement('span'); span.className=cls||'';
+  span.textContent=msg+'\n'; const log=$('#log'); log.appendChild(span); log.scrollTop=log.scrollHeight;
+}
+async function save(isNew){
+  // A name typed in the new-name box wins ("save as"); otherwise save over the selected file.
+  const nm=$('#newname').value.trim()||$('#file').value||'untitled';
+  let d;
+  try{
+    d=await j('/save',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:nm,code:$('#code').value,new:!!isNew})});
+  }catch(e){ note('save failed: GUI server not reachable (is gui.py still running?)','err'); return false; }
+  if(d.error){ note('save failed: '+d.error,'err'); return false; }
   $('#newname').value='';
-  await refreshFiles(d.saved);
+  await refreshFiles(d.saved,true);
+  note('saved '+d.saved,'ok');
+  return true;
 }
 function setRunning(r,ok){
   $('#compile').disabled=r; $('#flash').disabled=r; $('#stop').disabled=!r;
@@ -345,10 +362,11 @@ async function run(kind){
   setRunning(true,null); startPoll();
 }
 $('#file').onchange=load;
-$('#save').onclick=save;
-$('#new').onclick=()=>{const n=$('#newname').value.trim();if(!n){$('#newname').focus();return;}
+$('#save').onclick=()=>save(false);
+$('#new').onclick=()=>{const n=$('#newname').value.trim();
+  if(!n){note('type a name in the new-name box first, then click + New','warn');$('#newname').focus();return;}
   $('#code').value='#include "DigiKeyboard.h"\n\nvoid setup(){\n  DigiKeyboard.delay(4000);\n  DigiKeyboard.sendKeyStroke(0);\n\n}\n\nvoid loop(){}\n';
-  save();};
+  save(true).then(ok=>{ if(!ok) load(); });};  // on failure, put the selected file back in the editor
 $('#compile').onclick=()=>run('compile');
 $('#flash').onclick=()=>run('flash');
 $('#stop').onclick=()=>j('/stop',{method:'POST'});
