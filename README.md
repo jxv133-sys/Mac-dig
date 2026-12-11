@@ -69,7 +69,8 @@ Opens `http://127.0.0.1:8765` (localhost only, Python stdlib only — no depende
 
 `.ino` sketches in `payloads/`. Each uses `DigiKeyboard` to send keystrokes after a startup delay that lets the host enumerate the device:
 
-- `example.ino` — opens a new browser tab and runs a search.
+- `mac-test.ino` — start here on a Mac: turns the onboard LED solid on and types one line into the focused window (open TextEdit first).
+- `example.ino` — opens a new browser tab and runs a search. Uses Ctrl+T, so on a Mac the tab doesn't open (Mac needs Cmd+T, `MOD_GUI_LEFT`).
 - `chromebook.ino` — ChromeOS demo: opens an editable `data:` page and types into it.
 
 New payload template:
