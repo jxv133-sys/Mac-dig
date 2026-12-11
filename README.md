@@ -6,11 +6,24 @@ The Digispark enumerates as a USB HID keyboard. Use it only on devices you own o
 
 ## Requirements
 
-Install the toolchain with Homebrew:
+Install `arduino-cli` with Homebrew:
 
 ```bash
-brew install arduino-cli micronucleus
+brew install arduino-cli
 ```
+
+`micronucleus` is not in Homebrew, so build it from source (native arm64 on Apple Silicon):
+
+```bash
+brew install libusb libusb-compat pkg-config
+git clone --depth 1 https://github.com/micronucleus/micronucleus
+cd micronucleus/commandline
+make
+cp micronucleus "$(brew --prefix)/bin/"
+micronucleus --help   # sanity check
+```
+
+(`make install` copies to `/usr/local/bin`, which isn't on PATH by default on Apple Silicon — hence the `cp` to Homebrew's bin.)
 
 One-time Arduino setup for the Digispark board package:
 
@@ -74,7 +87,8 @@ void loop() {}
 
 ## Troubleshooting
 
-- `arduino-cli not on PATH` / `micronucleus not on PATH` — install via Homebrew (above).
+- `arduino-cli not on PATH` — `brew install arduino-cli`.
+- `micronucleus not on PATH` — build it from source (see Requirements); `brew install micronucleus` fails with *No available formula*.
 - Flash times out — replug within the window; on Apple Silicon use the USB-C→USB-A adapter.
 - `Device not configured` lines during flashing are macOS reconnect noise; ignored by the GUI.
 - Compile fails — the CLI prints the last lines of the compiler log; the GUI streams errors into its log pane.
